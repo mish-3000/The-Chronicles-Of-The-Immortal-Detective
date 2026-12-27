@@ -288,13 +288,15 @@ CaseDataArr.forEach((card) => {
 async function buildBook(card) {
     if (card.LOADED) return;
     try {
-        await document.fonts.ready;
+        await document.fonts.load('1em "IM Fell English"').catch(() => {});
+        if (card.STORYTEXT.length === 0) {
         const res = await fetch(card.STORYPATH);
         if (!res.ok) { throw new Error(`HTTP error! status: ${res.status}`); }
         const text = await res.text();
         card.STORYTEXT = text.trim().split(/\n\s*\n/).map((para) => para.replace(/\s+/g, " ").replace(/_([^_]+)_/g, (match, words) => words.split(" ").map((word) => `<i>${word}</i>`).join(" "))).join(" \n").split(" ");
+        }
         let progress = 0;
-        if (card.PAGEFLIP) { progress = card.PAGEFLIP.getCurrentPageIndex() / card.PAGEFLIP.getPageCount(); card.PAGEFLIP.destroy(); card.PAGEFLIP = null; document.body.appendChild(card.BOOK); }
+        if (card.PAGEFLIP) { progress = card.PAGEFLIP.getCurrentPageIndex() / card.PAGEFLIP.getPageCount(); card.PAGEFLIP.destroy(); card.PAGEFLIP = null; document.body.appendChild(card.BOOK); card.BOOK.style.animation = ""; }
         addPages(card);
         initializePageFlip(card);
         card.PAGEFLIP.turnToPage(Math.floor(progress * card.PAGEFLIP.getPageCount()));
@@ -329,7 +331,7 @@ const pagesContent = [];
     while (pageStartIndex < totalLength) {
         
 let low = 1;
- let high = Math.min(totalLength - pageStartIndex, 5000);
+ let high = Math.min(totalLength - pageStartIndex, Math.ceil(measurePage.clientWidth * measurePage.clientHeight / 500));
  let bestFit = 1;
         while (low <= high) {
             let mid = Math.floor((low + high) / 2);
@@ -419,7 +421,7 @@ window.addEventListener("resize", () => {
     resizetimer = setTimeout(() => {
         CaseDataArr.forEach((card) => { card.LOADED = false; });
         if (bookopenindex !== null) { buildBook(CaseDataArr[bookopenindex]); }
-    }, 300);
+    }, 100);
 });
 
 //SECTION: book opening functionality.
