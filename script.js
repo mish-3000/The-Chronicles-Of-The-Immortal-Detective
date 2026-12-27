@@ -316,6 +316,7 @@ let length = card.STORYTEXT.length;
     let totalLength = card.STORYTEXT.length;
 let measurePage = document.createElement("div");
     measurePage.classList.add("page");
+    measurePage.style.width = (window.innerWidth <= 600 ? window.innerWidth : window.innerWidth*0.5) + "px";
     card.BOOK.appendChild(measurePage);
   
 const compStyle = getComputedStyle(measurePage);

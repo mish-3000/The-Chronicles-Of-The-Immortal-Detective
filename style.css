@@ -650,7 +650,6 @@ filter:brightness(0.6)
 }
  
 @media (max-width: 600px) {
-    .page { width: 100vw; }
     .caseimg { width: 4.5rem; height: 6.75rem; }
     .casename { top: 100%; bottom: auto; width: 6rem; white-space: normal; font-size: 0.85rem; }
 }
