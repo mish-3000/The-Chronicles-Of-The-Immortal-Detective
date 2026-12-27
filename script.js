@@ -88,11 +88,11 @@ let book= document.createElement("div")
 book.classList.add("book")
 document.body.appendChild(book)
 let frontcover= document.createElement("img");
-frontcover.src="/assets/covers/frontcover.png";
+frontcover.src="/assets/covers/frontcover.webp";
 frontcover.style.width=window.innerWidth*0.5 + 'px';
 frontcover.style.height=window.innerHeight + 'px';
 let backcover= document.createElement("img");
-backcover.src="/assets/covers/backcover.png";
+backcover.src="/assets/covers/backcover.webp";
 backcover.style.width=window.innerWidth*0.5 + 'px';
 backcover.style.height=window.innerHeight + 'px';
 let pageno=null;
@@ -251,6 +251,7 @@ card.DIV.addEventListener("click", () => {
         light.style.display = "none";
         bookopenindex=index;
         card.buildPromise = buildBook(card);
+        loadingtext.textContent="the case is loading...";
         loadingtext.style.display="block";
         night.style.display = "none";
     dim.style.display = "none";}})
@@ -291,10 +292,12 @@ async function buildBook(card) {
         const res = await fetch(card.STORYPATH);
         if (!res.ok) { throw new Error(`HTTP error! status: ${res.status}`); }
         const text = await res.text();
-        card.STORYTEXT = text.split(" ");
-        if (card.PAGEFLIP) { card.PAGEFLIP.destroy(); card.PAGEFLIP = null; }
+        card.STORYTEXT = text.trim().split(/\n\s*\n/).map((para) => para.replace(/\s+/g, " ").replace(/_([^_]+)_/g, (match, words) => words.split(" ").map((word) => `<i>${word}</i>`).join(" "))).join(" \n").split(" ");
+        let progress = 0;
+        if (card.PAGEFLIP) { progress = card.PAGEFLIP.getCurrentPageIndex() / card.PAGEFLIP.getPageCount(); card.PAGEFLIP.destroy(); card.PAGEFLIP = null; document.body.appendChild(card.BOOK); }
         addPages(card);
         initializePageFlip(card);
+        card.PAGEFLIP.turnToPage(Math.floor(progress * card.PAGEFLIP.getPageCount()));
         card.LOADED = true;
     } catch (error) {
         console.error(`Error fetching story for ${card.NAME}:`, error);
@@ -319,14 +322,14 @@ const compStyle = getComputedStyle(measurePage);
 let textMeasure = document.createElement("div");
     measurePage.appendChild(textMeasure);
 const fitsOnPage = (start, count) => {
-        textMeasure.textContent = card.STORYTEXT.slice(start, start + count).join(" ");
+        textMeasure.innerHTML = card.STORYTEXT.slice(start, start + count).join(" ").trim();
         return textMeasure.offsetHeight <= availHeight;
     };
 const pagesContent = [];
     while (pageStartIndex < totalLength) {
         
 let low = 1;
- let high = totalLength - pageStartIndex;
+ let high = Math.min(totalLength - pageStartIndex, 5000);
  let bestFit = 1;
         while (low <= high) {
             let mid = Math.floor((low + high) / 2);
@@ -337,7 +340,7 @@ let low = 1;
                 high = mid - 1;
             }
         }
-  pagesContent.push(card.STORYTEXT.slice(pageStartIndex, pageStartIndex + bestFit).join(" "));
+  pagesContent.push(card.STORYTEXT.slice(pageStartIndex, pageStartIndex + bestFit).join(" ").trim());
         pageStartIndex += bestFit;
     }
    
@@ -347,7 +350,7 @@ let low = 1;
         let page = document.createElement("div");
         page.classList.add("page");
         page.dataset.density = "soft";
-        page.textContent = text;
+        page.innerHTML = text;
         card.BOOK.appendChild(page);
     });
 let frontcover= document.createElement("div");
@@ -390,13 +393,16 @@ else {
 
 
 const initializePageFlip = (card) => {
-card.FRONTCOVER.style.width=window.innerWidth*0.5 + 'px'
+const singlePage = window.innerWidth <= 600;
+const pageWidth = singlePage ? window.innerWidth : window.innerWidth*0.5;
+card.FRONTCOVER.style.width=pageWidth + 'px'
 card.FRONTCOVER.style.height=window.innerHeight + 'px'
-card.BACKCOVER.style.width=window.innerWidth*0.5 + 'px'
+card.BACKCOVER.style.width=pageWidth + 'px'
 card.BACKCOVER.style.height=window.innerHeight + 'px'
     card.PAGEFLIP = new St.PageFlip(card.BOOK, {
     showCover: true,
-    width: window.innerWidth*0.5,
+    width: pageWidth,
+    minWidth: singlePage ? pageWidth : 0,
 height: window.innerHeight, 
 size: "stretch",
 minHeight: window.innerHeight,
@@ -406,13 +412,24 @@ card.PAGEFLIP.loadFromHTML(card.BOOK.querySelectorAll(".page, .cpage"))
 
 
 
+//SECTION: rebuilding the book when the window size changes.
+let resizetimer;
+window.addEventListener("resize", () => {
+    clearTimeout(resizetimer);
+    resizetimer = setTimeout(() => {
+        CaseDataArr.forEach((card) => { card.LOADED = false; });
+        if (bookopenindex !== null) { buildBook(CaseDataArr[bookopenindex]); }
+    }, 300);
+});
+
 //SECTION: book opening functionality.
 
 
 blacksheet.addEventListener("animationend", async (e) => {if(e.animationName === "fadeinblack") {
    await CaseDataArr[bookopenindex].buildPromise;
-    loadingtext.style.display="none";
     exit.style.display="block";
+    if (!CaseDataArr[bookopenindex].PAGEFLIP) { loadingtext.textContent="the case could not be loaded"; return; }
+    loadingtext.style.display="none";
     CaseDataArr[bookopenindex].BOOK.style.top = "0";
  blacksheet.style.opacity="0"; CaseDataArr[bookopenindex].BOOK.style.animation="fadeinblack 1s ease forwards"; bookopened=true; }})
 

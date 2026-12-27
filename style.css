@@ -134,6 +134,7 @@ font-family: "victorian";
 
 
 .caseimg{
+  display: block;
   width: clamp(6rem, 9vw, 8rem);
   height: clamp(9rem, 21.2vh, 10.6rem);
     padding: 0.5rem 0.5rem 1.5rem 0.5rem;
@@ -348,6 +349,7 @@ font-family: "victorian";
     padding: 3.75em 4.375em;
     text-align: justify;
     background-color: #aa9f88;
+    white-space: pre-line;
     line-height: 1.9;
     letter-spacing: 0.02em;
     font-size: clamp(0.875em, 1.15vw, 1em);
@@ -647,3 +649,8 @@ filter:brightness(0.6)
     100% { filter: drop-shadow(0 0 0px rgba(198, 40, 40, 0)); }
 }
  
+@media (max-width: 600px) {
+    .page { width: 100vw; }
+    .caseimg { width: 4.5rem; height: 6.75rem; }
+    .casename { top: 100%; bottom: auto; width: 6rem; white-space: normal; font-size: 0.85rem; }
+}
